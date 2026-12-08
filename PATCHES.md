@@ -19,6 +19,16 @@ retained state and handshake completion flags are private to rustls.
 absence, completed handshakes, resumption and TLS 1.3 absence. Boundless also
 exercises independent OpenSSL peers.
 
+Boundless reads the accessor in `ChannelBinding::from_tls`
+(src/network/channel_binding.rs:27), which the shared Connector records for
+each TLS client stream (src/network/stream.rs:1220). The SASL `-PLUS`
+mechanisms of IMAP, SMTP, LDAP, AMQP 0-9-1, AMQP 1.0 and MQTT read that
+binding; PostgreSQL uses `tls-server-end-point` instead. Boundless
+regressions: `tls12_unique_matches_independent_openssl_peer`
+(src/network/channel_binding.rs) and
+`independent_dovecot_tls_starttls_mtls_and_sasl_channel_binding`
+(src/protocols/imap/tests/tls.rs).
+
 ## Reject distrusted certificate paths (#312)
 
 Raise the workspace rustls-webpki minimum to 0.103.16, the smallest release
@@ -26,6 +36,10 @@ for RUSTSEC-2026-0382: certificate verification must reject paths containing
 the distrusted emSign intermediate public keys. v0.23.48 still requires only
 0.103.14. The fuzz lockfile moves from 0.103.15 to 0.103.17; the workspace
 lockfile already holds 0.103.17.
+
+Boundless relies on it wherever its rustls configurations verify a peer's
+certificate path. Both Boundless lockfiles hold rustls-webpki 0.103.16, which
+this floor keeps from moving below the fixed release.
 
 ## Retired: TLS 1.2 record exhaustion
 
